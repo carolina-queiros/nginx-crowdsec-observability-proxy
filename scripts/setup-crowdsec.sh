@@ -27,6 +27,9 @@ cscli collections install crowdsecurity/nginx
 
 echo '[*] reading the nginx container logs from /var/log/nginx-proxy...'
 mkdir -p /var/log/nginx-proxy
+# crowdsec only picks up a file listed by name if it exists when it starts, and
+# the nginx container creates its logs later, so create them now
+touch /var/log/nginx-proxy/access.log /var/log/nginx-proxy/error.log
 install -m 644 crowdsec/acquis-nginx-proxy.yaml /etc/crowdsec/acquis.d/nginx-proxy.yaml
 
 # the table, set and drop rule the bouncer fills in set-only mode.
@@ -50,14 +53,15 @@ table ip crowdsec {
 NFT
 fi
 
-# keep the api key the package registered with the local API, swap the rest of
-# the config for ours
-key="$(awk '/^api_key:/ {print $2}' "$BOUNCER_CONF")"
-if [ -z "$key" ] || [ "$key" = "__API_KEY__" ]; then
-    key="$(cscli bouncers add "nft-bouncer-$(date +%s)" -o raw)"
-fi
+# register the bouncer with the local API and write its key into our config.
+# Debian's own bouncer package doesn't register itself (CrowdSec's packages do),
+# so whatever key is in the default config gets "access forbidden". Deleting
+# and re-adding it each time keeps the script safe to run again.
+cscli bouncers delete nft-bouncer >/dev/null 2>&1 || true
+key="$(cscli bouncers add nft-bouncer -o raw)"
 umask 077
 sed "s|__API_KEY__|$key|" crowdsec/crowdsec-firewall-bouncer.yaml > "$BOUNCER_CONF"
+unset key
 
 systemctl restart crowdsec
 systemctl restart crowdsec-firewall-bouncer
