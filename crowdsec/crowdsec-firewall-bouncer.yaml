@@ -1,0 +1,27 @@
+# goes to /etc/crowdsec/bouncers/crowdsec-firewall-bouncer.yaml
+# setup-crowdsec.sh fills in the api key
+mode: nftables
+update_frequency: 10s
+log_mode: file
+log_dir: /var/log/
+log_level: info
+api_url: http://127.0.0.1:8080/
+api_key: __API_KEY__
+disable_ipv6: true
+deny_action: DROP
+deny_log: false
+supported_decisions_types:
+  - ban
+
+# set-only: the bouncer only adds and removes IPs in the set. The table, set
+# and chain come from setup-crowdsec.sh, so the drop happens in prerouting,
+# before Docker's DNAT. The bouncer's own chain would hook "input", and traffic
+# to a published Docker port never goes through input.
+nftables:
+  ipv4:
+    enabled: true
+    set-only: true
+    table: crowdsec
+    chain: crowdsec-chain
+  ipv6:
+    enabled: false

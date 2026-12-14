@@ -1,0 +1,7 @@
+# goes to /etc/crowdsec/acquis.d/nginx-proxy.yaml
+# the nginx container writes its logs to /var/log/nginx-proxy on the host
+filenames:
+  - /var/log/nginx-proxy/access.log
+  - /var/log/nginx-proxy/error.log
+labels:
+  type: nginx

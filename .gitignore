@@ -3,3 +3,4 @@
 *.key
 logs/
 prometheus_data/
+__pycache__/
